@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Pneumonia Detection using CNN</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <style>
+    body { background-color: #f8f9fa; text-align: center; padding: 30px; }
+    h2 { color: #007bff; margin-bottom: 30px; }
+    #result { margin-top: 20px; font-size: 20px; font-weight: bold; }
+    .prediction { color: green; }
+    .error { color: red; }
+    .image-preview { max-width: 300px; margin: 20px auto; border-radius: 10px; box-shadow: 0 0 10px #ccc; }
+  </style>
+</head>
+<body>
+  <h2>Pneumonia Detection using CNN</h2>
+  <form id="upload-form">
+    <input type="file" id="file-input" name="file" accept="image/*" class="form-control mb-3" required>
+    <button type="submit" class="btn btn-success">Submit</button>
+    <button type="button" class="btn btn-secondary" id="clear-btn">Clear</button>
+  </form>
+
+  <div id="image-container"></div>
+  <div id="result"></div>
+
+  <script>
+    const form = document.getElementById('upload-form');
+    const fileInput = document.getElementById('file-input');
+    const resultDiv = document.getElementById('result');
+    const imageContainer = document.getElementById('image-container');
+    const clearBtn = document.getElementById('clear-btn');
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      fetch('/predict', {
+        method: 'POST',
+        body: formData
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.error) {
+          resultDiv.innerHTML = `<span class="error">Prediction failed</span>`;
+        } else {
+          const img = document.createElement('img');
+          img.src = `static/uploads/${data.filename}`;
+          img.className = 'image-preview';
+          imageContainer.innerHTML = '';
+          imageContainer.appendChild(img);
+
+          resultDiv.innerHTML = `
+            <p class="prediction">Prediction: ${data.prediction}</p>
+            <p>Accuracy: ${data.accuracy}</p>
+          `;
+        }
+      })
+      .catch(() => {
+        resultDiv.innerHTML = `<span class="error">Prediction failed</span>`;
+      });
+    });
+
+    clearBtn.addEventListener('click', () => {
+      fileInput.value = '';
+      imageContainer.innerHTML = '';
+      resultDiv.innerHTML = '';
+    });
+  </script>
+</body>
+</html>
